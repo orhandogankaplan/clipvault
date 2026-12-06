@@ -278,3 +278,6 @@ TR.update({
         "{key} tuşlarına bas ve ekrandaki herhangi bir yazının üzerinden sürükle: video, resim ya da PDF fark etmez. "
         "Yazı panona düşer.",
 })
+
+TR.update({"used {n}×": "{n} kez kullanıldı", "{n} characters": "{n} karakter", "{n} words": "{n} kelime",
+           "{n} lines": "{n} satır", "1 line": "1 satır"})

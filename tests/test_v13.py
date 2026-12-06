@@ -130,3 +130,23 @@ def test_settings_v14(tmp_path):
     assert s.backdrop == "Acrylic" and s.grab_hotkey == "Ctrl+Alt+Shift+T" and s.stickies == []
     p.write_text(json.dumps({"backdrop": "Nope"}))
     assert Settings.load(str(p)).backdrop == "None"
+
+
+def test_showcase_seed():
+    from clipvault import showcase
+    from clipvault.store import Store
+    st = Store()
+    showcase.seed_text(st)
+    kinds = {c.kind for c in st.search(limit=100)}
+    assert {"code", "link", "text", "color", "email", "path"} <= kinds
+    assert any(c.secret for c in st.search(limit=100))
+    assert any(c.pinned for c in st.search(limit=100)) and st.tags() == [("Work", 2)]
+    assert len(st.snippets()) == 4
+    assert st.link_meta("https://github.com/orhandogankaplan/clipvault")[0].startswith("clipvault")
+
+
+def test_showcase_never_uses_real_data_dir(monkeypatch):
+    import sys
+    from clipvault import winapi
+    monkeypatch.setattr(sys, "argv", ["x", "--screenshots"])
+    assert "ClipVault-showcase" in winapi.data_dir()

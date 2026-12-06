@@ -549,13 +549,8 @@ class PreviewPane(QWidget):
         cl.addWidget(self.card_open)
         lay.addWidget(self.card)
 
+        # No QGraphicsEffect here: on a scroll area it paints the content at the wrong place.
         self.stack = QStackedWidget()
-        self.fx = QGraphicsOpacityEffect(self.stack)
-        self.fx.setOpacity(1.0)
-        self.stack.setGraphicsEffect(self.fx)
-        self.fade = QPropertyAnimation(self.fx, b"opacity", self)
-        self.fade.setDuration(170)
-        self.fade.setEasingCurve(QEasingCurve.OutCubic)
 
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
@@ -684,11 +679,6 @@ class PreviewPane(QWidget):
         if clip is None:
             self._shown_id = None
             return
-        if animate and MOTION["on"] and clip.id != self._shown_id:
-            self.fade.stop()
-            self.fade.setStartValue(0.25)
-            self.fade.setEndValue(1.0)
-            self.fade.start()
         self._shown_id = clip.id
         color = kind_color(clip.kind)
         self.kind.setText(_(KIND_LABELS.get(clip.kind, clip.kind)) + (f"  ·  {clip.tag}" if clip.tag else ""))
@@ -729,7 +719,7 @@ class PreviewPane(QWidget):
             self._fit_image(found)
             self.stack.setCurrentWidget(self.image_page)
             kb = len(clip.image or b"") / 1024
-            self.stats.setText(f"{clip.width} × {clip.height} px    {kb:,.0f} KB    used {clip.use_count}×")
+            self.stats.setText(f"{clip.width} × {clip.height} px    {kb:,.0f} KB    " + _("used {n}×", n=clip.use_count))
         elif clip.kind == COLOR:
             c = QColor(css_color(clip.text))
             self.swatch.setStyleSheet(f"background: {c.name()}; border-radius: 12px;"
@@ -738,7 +728,7 @@ class PreviewPane(QWidget):
             self.color_values.setText(f"HEX   {c.name().upper()}\nRGB   {c.red()}, {c.green()}, {c.blue()}\n"
                                       f"HSL   {max(h, 0)}°, {round(s / 2.55)}%, {round(l / 2.55)}%")
             self.stack.setCurrentWidget(self.color)
-            self.stats.setText(f"used {clip.use_count}×")
+            self.stats.setText(_("used {n}×", n=clip.use_count))
         elif clip.kind == FILES:
             self.highlighter.enabled = False
             paths = (clip.text or "").splitlines()
@@ -773,14 +763,15 @@ class PreviewPane(QWidget):
             self.stack.setCurrentWidget(self.text)
             lines = text.count("\n") + 1
             words = len(text.split())
-            used = f"used {clip.use_count}×"
-            self.stats.setText(f"{len(text):,} characters    {words:,} words    {lines:,} "
-                               f"line{'s' if lines != 1 else ''}    {used}")
+            self.stats.setText("    ".join((_("{n} characters", n=f"{len(text):,}"), _("{n} words", n=f"{words:,}"),
+                                             _("{n} lines", n=f"{lines:,}") if lines != 1 else _("1 line"),
+                                             _("used {n}×", n=clip.use_count))))
 
 
 # --------------------------------------------------------------- the vault
 class Vault(QWidget):
     SHADOW = 18
+    ROLE = ROLE_ID
     W, H = 920, 580
 
     def __init__(self, app: "ClipVault"):
@@ -1944,7 +1935,16 @@ class Vault(QWidget):
 class ClipVault:
     def __init__(self, app: QApplication):
         self.app = app
+        self.showcase = "--screenshots" in sys.argv
+        if self.showcase:
+            from . import showcase
+            showcase.reset(DATA)
         self.settings = Settings.load(SETTINGS_PATH)
+        if self.showcase:
+            self.settings.language, self.settings.animations = "English", False
+            self.settings.tour_done, self.settings.first_run = True, False
+            self.settings.keep_open, self.settings.backdrop = True, "None"
+            self.settings.expand_snippets, self.settings.plain_hotkey, self.settings.grab_hotkey = False, "Off", "Off"
         i18n.set_language(i18n.resolve(self.settings.language))
         MOTION["on"] = self.settings.animations
         self._system_dark = winapi.system_dark()
@@ -1996,7 +1996,9 @@ class ClipVault:
         self.tray.setContextMenu(self.build_menu())
         self.update_tooltip()
         self.tray.show()
-        self.hotkey_ok = self.register_hotkey()
+        self.hotkey_ok = self.register_hotkey() if not self.showcase else False
+        if self.showcase:
+            self.paused = True  # don't record the real clipboard into the sample vault
         self.update_keys()
 
         self.prune_timer = QTimer()
@@ -2013,8 +2015,14 @@ class ClipVault:
 
         if self.settings.read_image_text:
             QTimer.singleShot(3000, self._ocr_backlog)
-        QTimer.singleShot(800, self._restore_stickies)
+        if not self.showcase:
+            QTimer.singleShot(800, self._restore_stickies)
 
+        if self.showcase:
+            from .showcase import Director
+            self.director = Director(self, os.path.join(winapi.PROJECT_DIR, "docs", "screenshots"))
+            self.director.seed()
+            self.director.start()
         if self.settings.first_run:
             self.settings.first_run = False
             self.settings.save(SETTINGS_PATH)
@@ -2808,11 +2816,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if "--restarted" in argv:
         time.sleep(1.5)  # let the old instance close first
-    if already_running():
+    showcase = "--screenshots" in argv
+    if not showcase and already_running():
         return 0
-    QLocalServer.removeServer(SINGLETON)
     server = QLocalServer()
-    server.listen(SINGLETON)
+    if not showcase:
+        QLocalServer.removeServer(SINGLETON)
+        server.listen(SINGLETON)
 
     if not QSystemTrayIcon.isSystemTrayAvailable():
         winapi.message_box(APP_NAME, _("No system tray was found, so ClipVault can't run."))
@@ -2826,7 +2836,7 @@ def main(argv: list[str] | None = None) -> int:
             conn.readyRead.connect(lambda: (conn.readAll(), vault.show_vault(0)))
     server.newConnection.connect(on_second_instance)
 
-    if "--background" not in argv:
+    if "--background" not in argv and not showcase:
         QTimer.singleShot(250, lambda: vault.show_vault(0))
     return app.exec()
 

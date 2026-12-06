@@ -6,6 +6,19 @@ A clipboard history for Windows that remembers everything you copy and finds it 
 
 Windows' own Win+V keeps 25 items, forgets them on restart and can't search. ClipVault keeps thousands, survives restarts, finds anything as you type, **even the words inside screenshots you copied**, and does a lot more with what you copy.
 
+<p align="center">
+  <img src="docs/screenshots/02-search-inside-screenshots.png" width="860" alt="Searching for 'access denied' finds a screenshot of an error dialog">
+</p>
+
+| | |
+| --- | --- |
+| ![Clip list with code preview](docs/screenshots/01-vault-dark.png) | ![Image gallery](docs/screenshots/03-image-gallery.png) |
+| ![Snippets](docs/screenshots/04-snippets.png) | ![Light theme with a colour clip](docs/screenshots/08-light-theme.png) |
+| ![Passwords are hidden](docs/screenshots/06-private-clips-hidden.png) | ![Keyboard shortcuts](docs/screenshots/07-keyboard-shortcuts.png) |
+| ![Riso theme](docs/screenshots/09-riso-theme.png) | ![Turkish interface](docs/screenshots/10-turkish.png) |
+
+**[Download for Windows](https://github.com/orhandogankaplan/clipvault/releases/latest)** (no Python needed)
+
 ## Features
 
 **Find anything**
@@ -112,6 +125,7 @@ python -m clipvault
 
 | File | Role |
 | --- | --- |
+| `clipvault/showcase.py` | Sample vault and the README screenshots (`screenshots.bat`) |
 | `clipvault/app.py` | Tray app, the vault window, recording, paste queue, snippets expansion |
 | `clipvault/dialogs.py` | Settings, snippets, statistics, phone link and QR windows |
 | `clipvault/widgets.py` | Animated empty state, code colouring, statistics charts |

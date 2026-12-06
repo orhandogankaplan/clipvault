@@ -164,6 +164,9 @@ def set_autostart(enabled: bool, name: str = "ClipVault") -> None:
 
 
 def data_dir() -> str:
+    if "--screenshots" in sys.argv:  # showcase run: a throwaway vault, never the user's own
+        import tempfile
+        return os.path.join(tempfile.gettempdir(), "ClipVault-showcase")
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".local", "share")
     return os.path.join(base, "ClipVault")
 

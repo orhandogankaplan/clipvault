@@ -6,6 +6,17 @@ Windows için, kopyaladığın her şeyi hatırlayan ve bir tuşla geri getiren 
 
 Windows'un Win+V'si 25 kayıt tutar, yeniden başlatınca unutur ve arama yapamaz. ClipVault binlerce kayıt tutar, yeniden başlatınca kaybolmaz, yazdıkça arar; **kopyaladığın ekran görüntülerinin içindeki yazıları bile**.
 
+<p align="center">
+  <img src="docs/screenshots/02-search-inside-screenshots.png" width="860" alt="'access denied' araması bir hata penceresinin ekran görüntüsünü buluyor">
+</p>
+
+| | |
+| --- | --- |
+| ![Türkçe arayüz](docs/screenshots/10-turkish.png) | ![Resim galerisi](docs/screenshots/03-image-gallery.png) |
+| ![Hazır metinler](docs/screenshots/04-snippets.png) | ![Açık tema](docs/screenshots/08-light-theme.png) |
+
+**[Windows için indir](https://github.com/orhandogankaplan/clipvault/releases/latest)** (Python gerekmez)
+
 ## Özellikler
 
 - **Her şeyde ara:** yazılar, linkler, kodlar, dosya yolları ve ekran görüntülerindeki yazılar (Windows'un kendi yazı tanıma özelliğiyle, internetsiz).

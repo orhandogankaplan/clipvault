@@ -1,6 +1,6 @@
 [project]
 name = "clipvault"
-version = "1.4.0"
+version = "1.4.2"
 description = "A searchable clipboard history for Windows"
 readme = "README.md"
 license = { text = "MIT" }

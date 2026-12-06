@@ -7,7 +7,7 @@ import time
 from PySide6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QPropertyAnimation, QRect, QRectF, Qt, QTimer, \
     QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QGraphicsDropShadowEffect, QHBoxLayout, QLabel,
                                QPlainTextEdit, QPushButton, QSizeGrip, QSizePolicy, QVBoxLayout, QWidget)
 
 from . import icons
@@ -280,10 +280,8 @@ class Overlay(QWidget):
         self.card.setObjectName("overlayCard")
         self.card.setAttribute(Qt.WA_StyledBackground, True)
         self.card.setFixedWidth(min(width, parent.width() - 40))
-        self.fx = QGraphicsOpacityEffect(self)
-        self.setGraphicsEffect(self.fx)
         self.setStyleSheet(f"""
-            #overlayCard {{ background: {P['PANEL']}; border: 1px solid {P['LINE']}; border-radius: 10px; }}
+            #overlayCard {{ background: transparent; border: none; }}
             #key {{ background: {P['RAISED']}; color: {P['FG']}; border: 1px solid {P['LINE']}; border-radius: 4px;
                     padding: 2px 7px; font-size: 8.5pt; }}
         """)
@@ -295,13 +293,16 @@ class Overlay(QWidget):
         self.show()
         self.raise_()
         self.setFocus()
-        if MOTION["on"]:
-            a = QPropertyAnimation(self.fx, b"opacity", self)
-            a.setDuration(180)
-            a.setStartValue(0.0)
-            a.setEndValue(1.0)
-            a.start()
-            self._a = a
+        self.t0 = time.monotonic()
+        if MOTION["on"]:  # fade the scrim and card in by painting, not with a graphics effect
+            self._fade = QTimer(self)
+            self._fade.timeout.connect(self._fade_step)
+            self._fade.start(16)
+
+    def _fade_step(self):
+        if time.monotonic() - self.t0 > 0.25:
+            self._fade.stop()
+        self.update()
 
     def _place(self):
         self.card.move((self.width() - self.card.width()) // 2, max(20, (self.height() - self.card.height()) // 2))
@@ -311,8 +312,17 @@ class Overlay(QWidget):
         self._place()
 
     def paintEvent(self, e):
+        k = ease_out((time.monotonic() - getattr(self, "t0", 0)) / 0.22) if MOTION["on"] else 1.0
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(0, 0, 0, 120 if P["dark"] else 70))
+        p.setRenderHint(QPainter.Antialiasing)
+        p.fillRect(self.rect(), QColor(0, 0, 0, int((150 if P["dark"] else 90) * k)))
+        r = QRectF(self.card.geometry()).adjusted(0, 8 * (1 - k), 0, 8 * (1 - k))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(0, 0, 0, int(60 * k)))
+        p.drawRoundedRect(r.translated(0, 6), 10, 10)
+        p.setBrush(QColor(P["PANEL"]))
+        p.setPen(QPen(QColor(P["LINE"]), 1))
+        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
         p.end()
 
     def mousePressEvent(self, e):
